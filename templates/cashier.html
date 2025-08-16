@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cashier Dashboard - CashFlow Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-slideIn { animation: slideIn 0.6s ease-out; }
+        .animate-fadeIn { animation: fadeIn 0.8s ease-out; }
+        .animate-pulse-custom { animation: pulse 3s ease-in-out infinite; }
+        .animate-bounce-custom { animation: bounce 2s ease-in-out infinite; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .gradient-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .status-online {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .activity-item {
+            transition: all 0.3s ease;
+        }
+        .activity-item:hover {
+            background: #f8fafc;
+            transform: translateX(5px);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <div class="gradient-bg text-white shadow-xl">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4 animate-slideIn">
+                    <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center animate-bounce-custom">
+                        <span class="text-2xl">💼</span>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold">Cashier Dashboard</h1>
+                        <p class="text-white/80 text-sm">Welcome back, <span id="cashier-name">Loading...</span></p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4 animate-slideIn" style="animation-delay: 0.2s;">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-3 h-3 bg-green-400 rounded-full status-online"></div>
+                        <span class="text-sm">Online</span>
+                    </div>
+                    <div class="text-sm" id="current-time"></div>
+                    <button onclick="logout()" class="bg-red-500/20 hover:bg-red-500/30 px-4 py-2 rounded-lg transition-all duration-300 flex items-center space-x-2">
+                        <span>🚪</span>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-6 py-8">
+        <!-- Profile Card -->
+        <div class="mb-8">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden card-hover animate-fadeIn">
+                <div class="gradient-card p-6">
+                    <div class="flex items-center space-x-6">
+                        <div class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center animate-pulse-custom">
+                            <span class="text-4xl">👤</span>
+                        </div>
+                        <div class="text-white">
+                            <h2 class="text-3xl font-bold mb-2" id="profile-name">Loading...</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-white/90">
+                                <div class="flex items-center space-x-2">
+                                    <span>🆔</span>
+                                    <span>ID: <span id="profile-id">...</span></span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span>📧</span>
+                                    <span id="profile-email">...</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span>📱</span>
+                                    <span id="profile-mobile">...</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span>📅</span>
+                                    <span id="profile-created">...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 bg-white">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Your Address</h3>
+                    <p class="text-gray-600" id="profile-address">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden card-hover animate-fadeIn" style="animation-delay: 0.2s;">
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-2xl font-bold text-gray-800">Recent Activity</h2>
+            </div>
+            <div class="divide-y divide-gray-200" id="cashier-activity">
+                <div class="p-6 text-center text-gray-500">
+                    Loading your recent activities...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toast.className = `fixed top-4 right-4 text-white px-6 py-3 rounded-lg shadow-lg transform transition-transform duration-300 ${
+                type === 'success' ? 'bg-green-500' : type === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+            }`;
+            
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+        }
+
+        async function loadProfile() {
+            try {
+                const response = await fetch('/cashier/profile');
+                if (response.ok) {
+                    const profile = await response.json();
+                    
+                    document.getElementById('cashier-name').textContent = profile.name;
+                    document.getElementById('profile-name').textContent = profile.name;
+                    document.getElementById('profile-id').textContent = profile.cashier_id;
+                    document.getElementById('profile-email').textContent = profile.email;
+                    document.getElementById('profile-mobile').textContent = profile.mobile;
+                    document.getElementById('profile-address').textContent = profile.address;
+                    document.getElementById('profile-created').textContent = new Date(profile.created_at).toLocaleDateString();
+                } else {
+                    showToast('Failed to load profile');
+                }
+            } catch (error) {
+                showToast('Error loading profile');
+            }
+        }
+
+        async function loadActivity() {
+            try {
+                const response = await fetch('/admin/login-logs');
+                if (response.ok) {
+                    const logs = await response.json();
+                    const cashierId = document.getElementById('profile-id').textContent;
+                    const cashierLogs = logs.filter(log => log.cashier_id === cashierId).slice(0, 5);
+                    
+                    const activityContainer = document.getElementById('cashier-activity');
+                    
+                    if (cashierLogs.length > 0) {
+                        activityContainer.innerHTML = cashierLogs.map(log => `
+                            <div class="activity-item p-4 hover:bg-gray-50">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="font-medium text-gray-800">${new Date(log.login_time).toLocaleString()}</p>
+                                        <p class="text-sm text-gray-600">${log.ip_address}</p>
+                                    </div>
+                                    <div class="text-sm ${
+                                        log.logout_time === 'Still logged in' ? 
+                                        'text-green-600 font-medium' : 'text-gray-500'
+                                    }">
+                                        ${log.logout_time === 'Still logged in' ? '🟢 Online' : '⚪ Offline'}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        activityContainer.innerHTML = '<div class="p-6 text-center text-gray-500">No recent activity found</div>';
+                    }
+                } else {
+                    showToast('Failed to load activity');
+                }
+            } catch (error) {
+                showToast('Error loading activity');
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/logout', {
+                    method: 'POST',
+                });
+                
+                if (response.ok) {
+                    showToast('Logged out successfully', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                } else {
+                    showToast('Error logging out');
+                }
+            } catch (error) {
+                showToast('Error logging out');
+            }
+        }
+
+        // Initialize dashboard on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            loadProfile();
+            loadActivity();
+        });
+    </script>
+</body>
+</html>
